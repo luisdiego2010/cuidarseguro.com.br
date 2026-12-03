@@ -6,6 +6,9 @@
 //   ANTHROPIC_KEY    → sk-ant-...
 //   WEBHOOK_SECRET   → segredo combinado com o Telegram no setWebhook
 //                      (parâmetro secret_token). Sem ele o bot recusa tudo.
+// Binding opcional (Settings → Bindings → KV namespace):
+//   LIMITES_KV       → ativa o limite diário por usuário e o teto global.
+//                      Sem ele o bot funciona, mas SEM limite.
 // ============================================================
 
 const SYSTEM_PROMPT = `Você é o assistente virtual do site CuidarSeguro.com.br, 
@@ -99,6 +102,13 @@ export default {
       return new Response("OK", { status: 200 });
     }
 
+    if (env.LIMITES_KV && !(await dentroDoLimite(env.LIMITES_KV, chatId))) {
+      await sendTelegram(env.TELEGRAM_TOKEN, chatId,
+        `O limite de perguntas de hoje foi atingido. Volte amanhã.`
+      );
+      return new Response("OK", { status: 200 });
+    }
+
     // Indica que está processando
     await sendTyping(env.TELEGRAM_TOKEN, chatId);
 
@@ -120,6 +130,22 @@ export default {
 };
 
 // ── Funções auxiliares ─────────────────────────────────────
+
+const LIMITE_USUARIO_DIA = 10;
+const TETO_BOT_DIA = 100;
+
+// Contagem aproximada (o KV não é atômico); as chaves expiram em 2 dias.
+async function dentroDoLimite(kv, chatId) {
+  const hoje = new Date().toISOString().slice(0, 10);
+  const chaves = [`u:${chatId}:${hoje}`, `total:${hoje}`];
+  const [usuario, total] = (await Promise.all(chaves.map((c) => kv.get(c)))).map((v) => Number(v) || 0);
+  if (usuario >= LIMITE_USUARIO_DIA || total >= TETO_BOT_DIA) return false;
+  await Promise.all([
+    kv.put(chaves[0], String(usuario + 1), { expirationTtl: 172800 }),
+    kv.put(chaves[1], String(total + 1), { expirationTtl: 172800 }),
+  ]);
+  return true;
+}
 
 async function callClaude(apiKey, userMessage) {
   const response = await fetch("https://api.anthropic.com/v1/messages", {

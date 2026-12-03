@@ -1742,7 +1742,11 @@ function showResult() {
 
   // Player name
   const playerNameEl = document.getElementById('result-player-name');
-  if (playerNameEl) playerNameEl.innerHTML = `Resultado de <strong>${state.playerName}</strong>`;
+  if (playerNameEl) {
+    const forte = document.createElement('strong');
+    forte.textContent = state.playerName;
+    playerNameEl.replaceChildren('Resultado de ', forte);
+  }
 
   // Certificate
   const certNameEl = document.getElementById('cert-name');
