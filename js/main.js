@@ -86,12 +86,22 @@ function tocarPodcast(){var capa=document.getElementById('podcast-capa');if(!cap
     if(!barra||!card) return;
     var a=card.querySelector('a.ler-mais'), h=card.querySelector('h3');
     if(!a||!h) return;
-    var href=a.getAttribute('href'), CHAVE='cs_banner_artigo_'+href;
+    var href=a.getAttribute('href'), titulo=null;
+    // Destaque temporário: até 17/12/2026 (inclusive); depois o banner volta sozinho ao 1º card.
+    if(Date.now()<Date.parse('2026-12-18T00:00:00-03:00')){
+      href='https://observatoriodopaciente.com.br/guia-do-estatuto-dos-direitos-do-paciente/';
+      titulo='Guia do Estatuto dos Direitos do Paciente';
+      barra.querySelector('strong').textContent='Novo material:';
+      var g=document.getElementById('aviso-link');
+      g.textContent='Acessar o guia →'; g.target='_blank'; g.rel='noopener';
+    }
+    var CHAVE='cs_banner_artigo_'+href;
     try{ if(localStorage.getItem(CHAVE)==='1') return; }catch(e){}
     var cl=h.cloneNode(true); cl.querySelectorAll('span').forEach(function(s){s.remove();});
+    if(titulo) cl.textContent=titulo;
     document.getElementById('aviso-titulo').textContent=cl.textContent.trim();
     var l=document.getElementById('aviso-link'); l.href=href;
-    barra.setAttribute('aria-label','Novo artigo: '+cl.textContent.trim());
+    barra.setAttribute('aria-label',(titulo?'Novo material: ':'Novo artigo: ')+cl.textContent.trim());
     barra.classList.add('ativo');
     document.documentElement.classList.add('com-aviso');
     function medir(){document.documentElement.style.setProperty('--aviso-altura',barra.offsetHeight+'px');}
